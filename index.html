@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abhay's Assistant</title>
+    <!-- Tailwind CSS for Modern Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Marked.js for Markdown Parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Highlight.js for Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.7.0/highlight.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+   
+    <!-- Custom CSS -->
+    <style>
+        /* Custom CSS will be loaded here */
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 h-screen flex flex-col overflow-hidden">
+    <!-- Header -->
+    <header class="bg-gray-800 border-b border-gray-700 p-4 flex justify-between items-center shadow-lg z-10">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-br from-blue-500 to-purple-600 w-10 h-10 rounded-xl flex items-center justify-center shadow-lg">
+                <i class="fa-solid fa-wand-magic-sparkles text-white"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg tracking-wide">Abhay's AI</h1>
+                <p class="text-xs text-gray-400 flex items-center gap-1">
+                    <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> Online
+                </p>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <button onclick="toggleTheme()" class="text-gray-400 hover:text-yellow-400 transition-colors p-2 rounded-lg hover:bg-gray-700" title="Toggle Theme">
+                <i class="fa-solid fa-moon"></i>
+            </button>
+            <button onclick="resetChat()" class="text-gray-400 hover:text-red-400 transition-colors p-2 rounded-lg hover:bg-gray-700" title="Clear Chat">
+                <i class="fa-solid fa-trash-arrow-up"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Chat Area -->
+    <main id="chat-box" class="flex-1 overflow-y-auto p-4 space-y-6 scroll-smooth pb-32">
+        <!-- Intro Message -->
+        <div class="flex justify-start animate-fade-in">
+            <div class="flex gap-3 max-w-[85%] md:max-w-[70%]">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex-shrink-0 flex items-center justify-center mt-1">
+                    <i class="fa-solid fa-robot text-xs"></i>
+                </div>
+                <div class="bg-gray-800 p-4 rounded-2xl rounded-tl-none border border-gray-700 shadow-sm">
+                    <p class="text-gray-200">Namaste! 🙏 Main Abhay hoon. Main aapki coding, writing ya kisi bhi sawal mein madad kar sakta hoon. Bataiye aaj kya karna hai?</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Input Area -->
+    <div class="bg-gray-900 border-t border-gray-700 p-4 absolute bottom-0 w-full">
+        <div class="max-w-4xl mx-auto relative">
+            <div class="absolute bottom-full mb-2 left-0 text-xs text-gray-500 ml-2" id="status-text"></div>
+            <div class="relative flex items-end gap-2 bg-gray-800 p-2 rounded-xl border border-gray-600 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500 transition-all shadow-xl">
+                <button onclick="showExamples()" class="text-gray-400 hover:text-blue-400 transition-colors p-2 rounded-lg hover:bg-gray-700" title="Examples">
+                    <i class="fa-solid fa-lightbulb"></i>
+                </button>
+                <textarea
+                    id="user-input"
+                    rows="1"
+                    placeholder="Apna sawal yahan likhein..."
+                    class="w-full bg-transparent text-white px-3 py-3 focus:outline-none resize-none max-h-40 overflow-y-auto"
+                    oninput="autoResize(this)"
+                    onkeydown="handleEnter(event)"
+                ></textarea>
+                <button
+                    onclick="sendMessage()"
+                    id="send-btn"
+                    class="bg-blue-600 hover:bg-blue-500 text-white p-3 rounded-lg transition-all hover:scale-105 flex-shrink-0 mb-[1px]"
+                >
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+            <p class="text-center text-xs text-gray-600 mt-2">Powered by Google Gemini API</p>
+        </div>
+    </div>
+
+    <!-- Examples Modal -->
+    <div id="examples-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 hidden">
+        <div class="bg-gray-800 rounded-xl p-6 max-w-md w-full mx-4 border border-gray-700 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold">Quick Examples</h3>
+                <button onclick="hideExamples()" class="text-gray-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <button onclick="useExample('JavaScript mein array ko sort kaise karein?')" class="w-full text-left p-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                    JavaScript mein array ko sort kaise karein?
+                </button>
+                <button onclick="useExample('Python mein Fibonacci series ka program likho.')" class="w-full text-left p-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                    Python mein Fibonacci series ka program likho.
+                </button>
+                <button onclick="useExample('HTML aur CSS ka use karke responsive navbar kaise banayein?')" class="w-full text-left p-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                    HTML aur CSS ka use karke responsive navbar kaise banayein?
+                </button>
+                <button onclick="useExample('Machine learning kya hai aur iska use kahan hota hai?')" class="w-full text-left p-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition-colors">
+                    Machine learning kya hai aur iska use kahan hota hai?
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script>
+        // ==========================================
+        // AAPKI API KEY YAHAN HAI
+        // ==========================================
+        const API_KEY = "AIzaSyAi_ppN-FD_V6hg1tT-evdA2523bcn7ko0";
+        // ==========================================
+
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const statusText = document.getElementById('status-text');
+        const examplesModal = document.getElementById('examples-modal');
+
+        // Conversation History Store karne ke liye
+        let history = [];
+
+        // Auto-resize textarea
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        }
+
+        // Handle Enter key
+        function handleEnter(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Send message function
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // 1. User ka message dikhayein
+            addMessage('user', text);
+           
+            // Input clear karein
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            sendBtn.disabled = true;
+            sendBtn.classList.add('opacity-50');
+
+            // 2. Loading Bubble add karein
+            const loadingId = addLoading();
+
+            try {
+                // History format karein API ke liye
+                const formattedHistory = history.map(msg => ({
+                    role: msg.role === 'user' ? 'user' : 'model',
+                    parts: [{ text: msg.text }]
+                }));
+
+                // Current message add karein
+                formattedHistory.push({
+                    role: 'user',
+                    parts: [{ text: text }]
+                });
+
+                // 3. API Call
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: formattedHistory })
+                });
+
+                const data = await response.json();
+
+                // Loading hatayein
+                document.getElementById(loadingId).remove();
+
+                if (data.error) {
+                    throw new Error(data.error.message);
+                }
+
+                const aiText = data.candidates[0].content.parts[0].text;
+
+                // 4. AI ka jawab dikhayein
+                addMessage('model', aiText);
+
+            } catch (error) {
+                document.getElementById(loadingId)?.remove();
+                addMessage('system', `⚠️ Error: ${error.message}`);
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.classList.remove('opacity-50');
+                userInput.focus();
+            }
+        }
+
+        // Add message to chat
+        function addMessage(role, text) {
+            // History mein save karein (System messages ko chhodkar)
+            if (role !== 'system') {
+                history.push({ role, text });
+            }
+
+            const div = document.createElement('div');
+            div.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'} animate-fade-in`;
+
+            // Markdown Parse karein (agar model hai)
+            let content = text;
+            if (role === 'model') {
+                content = marked.parse(text);
+            } else {
+                // User text ko safe banayein
+                content = text.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+            }
+
+            // Avatar HTML
+            const userAvatar = `
+                <div class="w-8 h-8 rounded-full bg-gray-600 flex-shrink-0 flex items-center justify-center mt-1 order-2 ml-3">
+                    <i class="fa-solid fa-user text-xs text-gray-300"></i>
+                </div>`;
+           
+            const aiAvatar = `
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex-shrink-0 flex items-center justify-center mt-1 mr-3">
+                    <i class="fa-solid fa-robot text-xs text-white"></i>
+                </div>`;
+
+            // Bubble Styles
+            const bubbleClass = role === 'user'
+                ? 'bg-blue-600 text-white rounded-2xl rounded-tr-none order-1'
+                : (role === 'system' ? 'bg-red-900/80 text-red-200 border border-red-600 rounded-lg w-full text-center' : 'bg-gray-800 text-gray-200 rounded-2xl rounded-tl-none border border-gray-700 prose prose-invert max-w-none');
+
+            div.innerHTML = `
+                <div class="flex max-w-[85%] md:max-w-[75%] ${role === 'user' ? 'flex-row' : 'flex-row'}">
+                    ${role === 'model' ? aiAvatar : ''}
+                    ${role === 'user' ? userAvatar : ''}
+                    <div class="${bubbleClass} p-3 px-4 shadow-md text-[15px] leading-relaxed overflow-hidden">
+                        ${content}
+                    </div>
+                </div>
+            `;
+
+            chatBox.appendChild(div);
+           
+            // Code highlight apply karein
+            if(role === 'model') {
+                div.querySelectorAll('pre code').forEach((block) => {
+                    hljs.highlightElement(block);
+                });
+            }
+
+            scrollToBottom();
+        }
+
+        // Add loading indicator
+        function addLoading() {
+            const id = 'loading-' + Date.now();
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = 'flex justify-start';
+            div.innerHTML = `
+                <div class="flex gap-3 max-w-[85%]">
+                    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex-shrink-0 flex items-center justify-center mt-1">
+                        <i class="fa-solid fa-robot text-xs text-white"></i>
+                    </div>
+                    <div class="bg-gray-800 p-4 rounded-2xl rounded-tl-none border border-gray-700 flex items-center gap-2 h-12">
+                        <div class="w-2 h-2 bg-gray-400 rounded-full typing-dot"></div>
+                        <div class="w-2 h-2 bg-gray-400 rounded-full typing-dot"></div>
+                        <div class="w-2 h-2 bg-gray-400 rounded-full typing-dot"></div>
+                    </div>
+                </div>
+            `;
+            chatBox.appendChild(div);
+            scrollToBottom();
+            return id;
+        }
+
+        // Scroll to bottom of chat
+        function scrollToBottom() {
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Reset chat
+        function resetChat() {
+            history = [];
+            chatBox.innerHTML = `
+                <div class="flex justify-start animate-fade-in">
+                    <div class="flex gap-3 max-w-[85%] md:max-w-[70%]">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex-shrink-0 flex items-center justify-center mt-1">
+                            <i class="fa-solid fa-robot text-xs"></i>
+                        </div>
+                        <div class="bg-gray-800 p-4 rounded-2xl rounded-tl-none border border-gray-700 shadow-sm">
+                            <p class="text-gray-200">Chat history cleared. Start fresh! ✨</p>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        // Show examples modal
+        function showExamples() {
+            examplesModal.classList.remove('hidden');
+        }
+
+        // Hide examples modal
+        function hideExamples() {
+            examplesModal.classList.add('hidden');
+        }
+
+        // Use example question
+        function useExample(question) {
+            userInput.value = question;
+            hideExamples();
+            userInput.focus();
+            autoResize(userInput);
+        }
+
+        // Toggle theme
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+            document.body.classList.toggle('dark-theme');
+           
+            // Save theme preference
+            const isLight = document.body.classList.contains('light-theme');
+            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+           
+            // Update theme icon
+            const themeIcon = document.querySelector('[title="Toggle Theme"] i');
+            themeIcon.className = isLight ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+
+        // Initialize theme
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-theme');
+                document.querySelector('[title="Toggle Theme"] i').className = 'fa-solid fa-sun';
+            } else {
+                document.body.classList.add('dark-theme');
+            }
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            initTheme();
+            userInput.focus();
+        };
+    </script>
+</body>
+</html>
